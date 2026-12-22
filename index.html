@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>강릉 리벤지 여행</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1c24);--ink:light-dark(#12262e,#eaf3f5);--sub:light-dark(#4c626b,#a9c0c8);--line:light-dark(#cfdce0,#2c4550);--sea:light-dark(#0a5a72,#0b4152);--link:light-dark(#0a5a72,#7fd0e6);--red:light-dark(#c93a20,#ff8a70);--pool:light-dark(#dff0f4,#12303b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400;line-height:1.1;margin:0}
+.in{max-width:1080px;margin:auto;padding-inline:max(5vw,16px)}
+header{background:var(--sea);color:#fff;position:relative;overflow:hidden}
+header .in{padding-block:32px 84px;position:relative;z-index:1}
+h1{font-size:clamp(34px,7vw,52px)}
+header p{margin:8px 0 0}
+header svg{position:absolute;inset:auto 0 0;width:100%;height:120px;display:block}
+main{display:grid;gap:40px 48px;padding-block:32px}
+@media(min-width:760px){main{grid-template-columns:1fr 1fr}}
+h2{font-size:28px;display:flex;align-items:baseline;gap:10px}
+h2 small{font:500 15px "Noto Sans KR",sans-serif;color:var(--sub)}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:grid;grid-template-columns:58px 1fr auto;gap:0 12px;padding:14px 0;border-top:1px solid var(--line)}
+li time{font-weight:700;font-variant-numeric:tabular-nums}
+li time.no{font-weight:400;font-size:14px;color:var(--sub)}
+h3{font-size:20px}
+li p{margin:3px 0 0;font-size:15px;color:var(--sub)}
+li p.ok{color:var(--red);font-weight:700}
+a{color:var(--link)}li a{display:inline-block;padding:8px 14px 8px 0;font-size:15px}
+li.gap{display:block;color:var(--sub);font-size:15px}
+.pool{background:var(--pool)}.pool .in{padding-block:36px 48px}
+.pool ul{display:grid;gap:0 48px}
+@media(min-width:760px){.pool ul{grid-template-columns:1fr 1fr}}
+.pool li{grid-template-columns:1fr auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{font:500 16px "Noto Sans KR",sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--sea);border-color:var(--sea);color:#fff}
+li button{padding:8px 12px;font-size:15px;align-self:start}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));padding:22px;box-shadow:0 12px 40px #0006}
+dialog::backdrop{background:#0009}
+label{display:block;margin-top:12px;font-size:15px;font-weight:500}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:9px 12px;font:16px/1.5 "Noto Sans KR",sans-serif;border:1px solid var(--sub);border-radius:12px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input{width:20px;height:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);padding:8px 16px;min-height:52px;border-radius:12px;z-index:5}
+#toast[hidden],#undo[hidden],#del[hidden]{display:none}
+#undo{background:transparent;color:inherit;border-color:currentColor}
+.mapwrap{border-bottom:1px solid var(--line)}
+#map{height:clamp(320px,46vh,460px);background:var(--land);font:inherit;z-index:0}
+:root{--land:light-dark(#f1f4ee,#16262c);--water:light-dark(#a9d6e3,#0a4358);--sand:light-dark(#f0dfb4,#5b5233);--road:light-dark(#fff,#3a525b);--edge:light-dark(#c3cdc9,#24383f)}
+#map path.sea,#map path.water{fill:var(--water);fill-opacity:1;stroke:none}#map path.isle{fill:var(--land);fill-opacity:1;stroke:none}
+#map path.river{stroke:var(--water)}#map path.beach{fill:var(--sand);fill-opacity:1;stroke:none}
+#map path.case{stroke:var(--edge)}#map path.road{stroke:var(--road)}#map path.small{stroke:var(--edge)}#map path.rail{stroke:var(--sub);stroke-dasharray:6 5}
+.lm{color:var(--sub);font-size:13px;white-space:nowrap;text-align:center;text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+.pin{display:grid;place-items:center;border-radius:50%;background:var(--red);color:var(--bg);border:3px solid var(--bg);box-shadow:0 1px 4px #0008;font-weight:700;font-size:14px}
+.pin.cand{background:var(--link)}
+.leaflet-tooltip.name{background:var(--bg);color:var(--ink);border:0;border-radius:8px;padding:3px 8px;font-weight:700;font-size:14px;box-shadow:0 1px 4px #0006}.leaflet-tooltip.name::before{display:none}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}.leaflet-popup-content{font-size:15px;line-height:1.5}.leaflet-popup-content b,.leaflet-popup-content span{display:block}
+#map .leaflet-bar a{width:44px;height:44px;line-height:44px;background:var(--bg);color:var(--ink);border-color:var(--line)}
+#map .leaflet-control-attribution{background:var(--bg);color:var(--sub);font-size:13px}
+#map.pick{cursor:crosshair}
+#snacks[hidden]{display:none}#snacks li{display:block;padding:8px 0;font-size:15px}#snacks b,#snacks span{display:block}#snacks span{color:var(--sub)}
+@media(min-width:560px){#snacks{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}}.leaflet-popup-content button{margin-top:10px}
+#pickbar[hidden]{display:none}#pickbar{background:var(--red);color:var(--bg)}#pickbar .in{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding-block:10px}
+.filt{padding-block:12px}.filt .row{margin:0}.filt p{margin:10px 0 0;font-size:15px;color:var(--sub)}
+button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+</style></head><body>
+<header><div class="in"><h1>강릉 리벤지</h1><p>2026년 12월 31일 목요일부터 1월 1일 금요일까지</p><p id="dday"></p></div>
+<svg viewBox="0 0 800 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><circle cx="640" cy="84" r="46" fill="#ff6b4a"/><path d="M0 84H800V120H0Z" fill="#083f51"/><path d="M596 92h88M610 101h60M624 110h32" stroke="#ff6b4a" stroke-width="4" stroke-linecap="round"/><path d="M0 104q50-12 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0V120H0Z" fill="#0f7391"/></svg></header>
+<section class="mapwrap" aria-label="강릉 지도"><div id="pickbar" hidden><div class="in"><span>지도에서 <b id="pname"></b> 위치를 눌러 주세요.</span><button id="pcancel">취소</button></div></div>
+<div id="map"></div>
+<div class="in filt"><div class="row" id="filt"><button data-f="all" aria-pressed="true">전체</button><button data-f="1" aria-pressed="false">1일차</button><button data-f="2" aria-pressed="false">2일차</button><button data-f="0" aria-pressed="false">후보</button><button data-f="snack" aria-pressed="false">시장 간식</button></div><ul id="snacks" hidden></ul><p id="nopin"></p></div></section>
+<main class="in">
+<section><h2>1일차 <small>12월 31일 목</small></h2><ul id="d1"></ul><div class="row"><button data-add="1" class="go">1일차에 추가</button></div></section>
+<section><h2>2일차 <small>1월 1일 금</small></h2><ul id="d2"></ul><div class="row"><button data-add="2" class="go">2일차에 추가</button></div></section>
+</main>
+<div class="pool"><section class="in"><h2>가고 싶은 곳 <small id="cnt"></small></h2><ul id="d0"></ul>
+<div class="row"><button data-add="0" class="go">한 곳 추가</button><button id="many">여러 곳 붙여넣기</button></div><p>고친 내용은 이 브라우저에만 저장되고 친구 화면에는 보이지 않습니다.</p><div class="row"><button id="reset">처음 일정으로 되돌리기</button></div></section></div>
+
+<dialog id="dlg" aria-labelledby="dt"><form id="form"><h2 id="dt">장소 추가</h2>
+<label>이름<input id="f-name" required maxlength="80" autocomplete="off"></label>
+<div class="two"><label>언제<select id="f-day"><option value="0">아직 후보</option><option value="1">1일차</option><option value="2">2일차</option></select></label>
+<label>시간<input id="f-time" type="time"></label></div>
+<label>종류<select id="f-cat"><option>맛집</option><option>카페</option><option>간식</option><option>구경</option><option>숙소</option><option>이동</option><option>기타</option></select></label>
+<label>메모<textarea id="f-note" rows="2" maxlength="500"></textarea></label>
+<label>링크<input id="f-url" type="url" placeholder="https://" pattern="https://.*"></label>
+<div class="row" style="align-items:center"><button type="button" id="pick">지도에서 위치 찍기</button><span id="locmsg"></span></div>
+<label class="ck"><input id="f-star" type="checkbox">친구들이 콕 집은 곳입니다</label>
+<label class="ck"><input id="f-booked" type="checkbox">예약이나 예매를 마쳤습니다</label>
+<div class="row"><button class="go">저장</button><button type="button" data-x>닫기</button><button type="button" id="del">삭제</button></div></form></dialog>
+
+<dialog id="bulk" aria-labelledby="bt"><form id="bform"><h2 id="bt">여러 곳 붙여넣기</h2><p>한 줄에 한 곳씩 적어 주세요. 채팅이나 지도 공유 글을 그대로 붙여도 이름, 주소, 링크를 나눠 담습니다.</p>
+<label>장소 목록<textarea id="b-text" rows="8" required></textarea></label>
+<div class="row"><button class="go">후보에 넣기</button><button type="button" data-x>닫기</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="msg"></span><button id="undo" hidden>되돌리기</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script src="map-data.js"></script><script src="places.js"></script><script src="store.js"></script>
+<script>{
+const $=i=>document.getElementById(i),F=['name','day','time','cat','note','url'];
+let loc={},map=null,layer=null,filt='all',picking=null,db=null,items=[],state='불러오는 중입니다.',editing=null,undo=null,tid;
+const days=Math.round((new Date(2026,11,31)-new Date(new Date().setHours(0,0,0,0)))/864e5);
+$('dday').textContent=days>0?`출발까지 ${days}일 남았습니다`:days===0?'오늘 출발합니다':days===-1?'오늘 돌아옵니다':'다녀온 여행입니다';
+function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function link(t,u){const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener';return a}
+function toast(m,fn){$('msg').textContent=m;undo=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tid);tid=setTimeout(()=>$('toast').hidden=true,fn?8000:4000)}
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+function row(p,pool){const li=el('li');
+  if(!pool)li.append(p.time?el('time',p.time):el('time','미정','no'));
+  const b=el('div');b.append(el('h3',p.name));b.append(el('p',p.cat+(pool&&p.time?', '+p.time:'')));
+  if(pool&&p.star)b.append(el('p','친구들이 콕 집은 곳','ok'));if(p.booked)b.append(el('p','예약 완료','ok'));if(p.note)b.append(el('p',p.note));
+  if(p.cat!=='이동')b.append(link('네이버 지도','https://map.naver.com/p/search/'+encodeURIComponent('강릉 '+p.name)));
+  if(/^https:\/\//.test(p.url||''))b.append(link('링크 열기',p.url));
+  const e=el('button','수정');e.setAttribute('aria-label',p.name+' 수정');e.onclick=()=>open(p);li.append(b,e);return li}
+function draw(){
+  for(const d of[0,1,2]){const a=items.filter(p=>+p.day===d).sort((x,y)=>(d?0:!!y.star-!!x.star)||(x.time||'99').localeCompare(y.time||'99')||(x.at||0)-(y.at||0)),out=[];
+    a.forEach((p,i)=>{out.push(row(p,!d));const n=a[i+1];
+      if(d&&p.time&&n?.time&&p.cat!=='이동'){const g=mins(n.time)-mins(p.time);if(g>=120)out.push(el('li',`다음 일정까지 ${Math.floor(g/60)}시간${g%60?' '+g%60+'분':''} 비어 있습니다`,'gap'))}});
+    if(!a.length)out.push(el('li',state||(d?'아직 일정이 없습니다.':'아직 후보가 없습니다. 채팅에 나온 곳을 붙여넣어 보세요.'),'gap'));
+    $('d'+d).replaceChildren(...out)}
+  $('cnt').textContent=state?'':items.filter(p=>!+p.day).length+'곳';pins()}
+async function save(list,del){
+  if(!db){toast('지금은 저장할 수 없습니다.');return false}
+  try{for(const p of list){const{id,...v}=p;await(del?db.doc('places/'+id).delete():db.doc('places/'+id).set(v))}return true}
+  catch(e){toast('저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');return false}}
+const nid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function setloc(v){loc=Number.isFinite(v?.lat)&&Number.isFinite(v?.lng)?{lat:v.lat,lng:v.lng}:{};$('locmsg').textContent=loc.lat?'위치가 표시되어 있습니다':'아직 위치가 없습니다'}
+function open(p,vals){editing=p.id?p:null;const v=vals||p;setloc(v);
+  F.forEach(k=>$('f-'+k).value=v[k]??'');$('f-booked').checked=!!v.booked;$('f-star').checked=!!v.star;
+  $('dt').textContent=editing?'장소 수정':'장소 추가';$('del').hidden=!editing;if(!$('dlg').open)$('dlg').showModal()}
+const read=()=>({...Object.fromEntries(F.map(k=>[k,$('f-'+k).value.trim()])),day:+$('f-day').value,booked:$('f-booked').checked,star:$('f-star').checked,...loc});
+const LM=[['경포해변',37.80385,128.90991],['안목해변',37.77276,128.94758],['경포호',37.79719,128.90282],['경포대',37.79475,128.89636],['강릉역',37.76452,128.8994],['강릉시외버스터미널',37.75462,128.87867]];
+const spot=n=>{const k=LM.find(a=>a[0]===n.replace(/\s/g,'').replace('해수욕장','해변'));return k?{lat:k[1],lng:k[2]}:{}};
+const has=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng),inMap=p=>has(p)&&p.lat>37.735&&p.lat<37.83&&p.lng>128.86&&p.lng<128.97;
+const located=()=>items.filter(p=>inMap(p)&&(filt==='all'||(filt==='snack'?p.cat==='간식':+p.day===+filt)));
+function initMap(){if(!window.L||!window.MAPDATA){$('map').textContent='지도를 불러오지 못했습니다. 새로고침해 주세요.';return}
+  const G=MAPDATA,pr=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i],a[i+1]]);return o},C={interactive:false,smoothFactor:1};
+  map=L.map('map',{minZoom:12,maxZoom:19,scrollWheelZoom:false,maxBounds:[[37.725,128.85],[37.84,128.985]],maxBoundsViscosity:1,renderer:L.svg({padding:.5})}).setView([37.78,128.91],13);
+  map.attributionControl.setPrefix(false).addAttribution('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>');
+  const rings=G.coast.map(pr),shut=r=>r[0][0]===r.at(-1)[0]&&r[0][1]===r.at(-1)[1],main=rings.find(r=>!shut(r));
+  const poly=(d,c)=>L.polygon(d,{...C,className:c}).addTo(map),line=(d,c,w)=>L.polyline(d,{...C,className:c,weight:w}).addTo(map);
+  poly([...main,[37.95,128.88],[37.95,129.3],[37.65,129.3]],'sea');rings.filter(shut).forEach(r=>poly(r,'isle'));
+  poly(G.beach.map(r=>[pr(r)]),'beach');poly(G.water.map(r=>[pr(r)]),'water');line(G.river.map(pr),'river',5);
+  const small=line(G.small.map(pr),'small',1.5);const mc=line(G.mid.map(pr),'case',5),bc=line(G.big.map(pr),'case',8),m=line(G.mid.map(pr),'road',3),b=line(G.big.map(pr),'road',5);line(G.rail.map(pr),'rail',2);
+  for(const[n,a,o]of LM)L.marker([a,o],{interactive:false,keyboard:false,icon:L.divIcon({className:'lm',html:n,iconSize:[130,18],iconAnchor:[65,-8]})}).addTo(map);
+  layer=L.layerGroup().addTo(map);
+  const z=()=>{const v=map.getZoom(),k=v<14?.5:v<16?.8:1.6;mc.setStyle({weight:5*k});m.setStyle({weight:3*k});bc.setStyle({weight:8*k});b.setStyle({weight:5*k});v<14?small.remove():small.addTo(map).bringToBack();pins()};
+  map.on('zoomend',z);z();
+  map.on('click',e=>{if(!picking)return;const k=picking;stopPick();open(k.p||{},{...k.v,lat:+e.latlng.lat.toFixed(6),lng:+e.latlng.lng.toFixed(6)})})}
+let fitted='';
+function fit(){const a=located();if(!map||!a.length)return;map.fitBounds(a.map(p=>[p.lat,p.lng]),{padding:[40,40],maxZoom:filt==='snack'?18:16})}
+function room(q,t,boxes){const w=t.length*7+12,b=[q.x-w,q.y-48,q.x+w,q.y-14];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))return false;boxes.push(b);return true}
+function pins(){const N=a=>a.map(p=>p.name).join(', '),none=items.filter(p=>!has(p)),far=items.filter(p=>has(p)&&!inMap(p));$('nopin').textContent=[far.length?`지도 밖 먼 곳: ${N(far)}.`:'',none.length?`위치를 모르는 곳: ${N(none)}. 수정을 누르면 위치를 찍을 수 있습니다.`:''].join(' ').trim();
+  const sn=items.filter(p=>p.cat==='간식').sort((x,y)=>(x.at||0)-(y.at||0));$('snacks').hidden=filt!=='snack';$('snacks').replaceChildren(...sn.map(p=>{const li=el('li');li.append(el('b',p.name),el('span',p.note||''));return li}));
+  if(!map||!layer)return;const a=located();
+  if(a.length&&fitted!==filt){fitted=filt;fit()}
+  layer.clearLayers();const gs=[];
+  for(const p of a){const q=map.latLngToLayerPoint([p.lat,p.lng]),g=gs.find(g=>g.q.distanceTo(q)<(filt==='snack'?20:34));g?g.a.push(p):gs.push({q,a:[p]})}
+  const rank=g=>g.a.some(p=>+p.day)?0:g.a.some(p=>p.star)?1:2,boxes=[];
+  for(const g of gs)g.a.sort((x,y)=>(+y.day>0)-(+x.day>0)||(+x.day?(x.at||0)-(y.at||0):!!y.star-!!x.star));
+  for(const g of gs.sort((x,y)=>rank(x)-rank(y))){const names=[...new Set(g.a.map(p=>p.name))],f=g.a[0],t=names[0]+(names.length>1?` 외 ${names.length-1}곳`:'');
+    const mk=L.marker([f.lat,f.lng],{title:t,alt:t,icon:L.divIcon({className:'pin'+(g.a.every(p=>!+p.day)?' cand':''),html:names.length>1?String(names.length):'',iconSize:[30,30]})}).addTo(layer);
+    const box=el('div');for(const p of g.a){box.append(el('b',p.name),el('span',(+p.day?p.day+'일차':'후보')+(p.time?' '+p.time:+p.day?' 시간 미정':'')))}
+    if(new Set(g.a.map(p=>p.lat+','+p.lng)).size>1&&map.getZoom()<19){const b=el('button','확대해서 나눠 보기');b.onclick=()=>{map.closePopup();map.fitBounds(g.a.map(p=>[p.lat,p.lng]),{padding:[60,60],maxZoom:19})};box.append(b)}
+    mk.bindTooltip(el('span',t),{permanent:room(g.q,t,boxes),direction:'top',offset:[0,-14],className:'name'}).bindPopup(box)}}
+function stopPick(){picking=null;$('pickbar').hidden=true;$('map').classList.remove('pick')}
+function parse(t){const out=[];
+  for(let l of t.split(/\n/)){
+    l=l.replace(/^\[[^\]]+\]\s*\[(오전|오후)\s*\d+:\d+\]\s*/,'').replace(/^\d{4}[.년].*?(오전|오후)\s*\d+:\d+,\s*[^:]+ : /,'').replace(/^\[(네이버\s?지도|카카오맵)\]\s*/,'').trim();
+    if(!l||/^-{3,}/.test(l))continue;
+    const u=(l.match(/https?:\/\/\S+/)||[''])[0].replace(/^http:/,'https:');l=l.replace(/https?:\/\/\S+/,'').trim();
+    const last=out[out.length-1];
+    if(!l){if(last&&!last.url)last.url=u;else out.push({name:'링크로 받은 곳',url:u,note:''});continue}
+    if(last&&!last.note&&/^(강원|서울|경기|강릉시)\S*\s.*\d/.test(l)){last.note=l;if(u)last.url=u;continue}
+    out.push({name:l.slice(0,80),url:u,note:'',...spot(l)})}
+  return out.map((p,i)=>({id:nid(),...p,day:0,time:'',cat:'기타',booked:false,at:Date.now()+i}))}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add)open({day:b.dataset.add,cat:'맛집'});if('x'in b.dataset)b.closest('dialog').close()});
+$('pick').onclick=()=>{if(!map)return toast('지도를 불러오지 못했습니다.');picking={p:editing,v:read()};$('pname').textContent=picking.v.name||'이 장소';$('dlg').close();$('pickbar').hidden=false;$('map').classList.add('pick');$('pickbar').scrollIntoView({block:'start'})};
+$('pcancel').onclick=()=>{const k=picking;stopPick();open(k.p||{},k.v)};
+$('filt').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;fitted='';for(const x of $('filt').children)x.setAttribute('aria-pressed',x===b);pins()};
+$('many').onclick=()=>$('bulk').showModal();
+$('form').onsubmit=async e=>{e.preventDefault();const p={id:editing?.id||nid(),at:editing?.at||Date.now(),...read()};if(!p.name)return;if(await save([p])){$('dlg').close();toast('저장했습니다.')}};
+$('del').onclick=async()=>{const p=editing;if(await save([p],1)){$('dlg').close();toast(`${p.name} 삭제했습니다.`,()=>save([p]))}};
+$('bform').onsubmit=async e=>{e.preventDefault();const a=parse($('b-text').value);if(a.length&&await save(a)){$('bulk').close();$('b-text').value='';toast(`${a.length}곳을 후보에 넣었습니다.`,()=>save(a,1))}};
+$('undo').onclick=()=>{const f=undo;$('toast').hidden=true;f?.()};
+$('reset').onclick=()=>{if(confirm('이 브라우저에서 고친 내용을 모두 지울까요?'))window.localDb.reset()};
+initMap();draw();
+const slow=setTimeout(()=>{if(state){state='일정을 불러오지 못했습니다. 새로고침해 주세요.';draw()}},10000);
+(async()=>{db=window.localDb||null;
+  const fail=()=>{clearTimeout(slow);state='일정을 불러오지 못했습니다. 새로고침해 주세요.';draw()};
+  if(!db)return fail();
+  db.collection('places').onSnapshot(s=>{clearTimeout(slow);state='';items=s.docs.map(d=>({...d.data(),id:d.id}));draw()},fail)})();
+}</script></body></html>
